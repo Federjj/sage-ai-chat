@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gray-50 text-gray-900;
+  }
+}
+
+@layer components {
+  /* Estilos personalizados para burbujas de chat */
+  .chat-bubble {
+    @apply rounded-2xl px-4 py-2 max-w-[80%] break-words;
+  }
+  
+  .chat-bubble-user {
+    @apply bg-sage-300 text-white ml-auto;
+  }
+  
+  .chat-bubble-sage {
+    @apply bg-white text-gray-800 border border-gray-200;
+  }
+  
+  /* Animación de escritura */
+  .typing-indicator {
+    @apply flex space-x-1;
+  }
+  
+  .typing-dot {
+    @apply w-2 h-2 bg-sage-300 rounded-full animate-bounce;
+  }
+  
+  /* Botones personalizados */
+  .btn-primary {
+    @apply bg-sage-300 hover:bg-sage-400 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+  }
+  
+  .btn-secondary {
+    @apply bg-white hover:bg-gray-50 text-sage-400 border border-sage-300 font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+  }
+  
+  /* Inputs personalizados */
+  .input-field {
+    @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-300 focus:border-transparent;
+  }
+}
+
+@layer utilities {
+  /* Animación de fade-in para burbujas */
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-in;
+  }
+  
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

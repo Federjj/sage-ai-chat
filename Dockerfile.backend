@@ -1,0 +1,29 @@
+# Backend SAGE AI - FastAPI + Socket.IO
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Instalar dependencias del sistema necesarias para build
+RUN apt-get update && apt-get install -y \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copiar requirements e instalar dependencias
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copiar el código de la aplicación
+COPY ./app ./app
+COPY ./firebase-adminsdk.json ./firebase-adminsdk.json
+COPY ./google-credentials.json ./google-credentials.json
+
+# Variables de entorno (se sobrescriben en runtime)
+ENV GOOGLE_APPLICATION_CREDENTIALS=/app/firebase-adminsdk.json
+ENV PYTHONPATH=/app
+ENV ENVIRONMENT=production
+
+# Exponer puerto
+EXPOSE 8000
+
+# Comando para ejecutar la aplicación
+CMD ["uvicorn", "app.main:application", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]

@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: sageai-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - sageai-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: sageai-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - ENVIRONMENT=production
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/firebase-adminsdk.json
+      # Variables de entorno adicionales (configurar en .env o en el despliegue)
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - TAVILY_API_KEY=${TAVILY_API_KEY}
+      - FIREBASE_CREDENTIALS_PATH=${FIREBASE_CREDENTIALS_PATH}
+    volumes:
+      # Montar credenciales de Firebase (opcional)
+      - ./firebase-adminsdk.json:/app/firebase-adminsdk.json:ro
+      - ./google-credentials.json:/app/google-credentials.json:ro
+    depends_on:
+      - redis
+    networks:
+      - sageai-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: sageai-frontend
+    ports:
+      - "80:80"
+    environment:
+      - VITE_API_URL=http://localhost:8000  # URL del backend (se reemplaza en runtime)
+      - VITE_SOCKET_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - sageai-network
+
+networks:
+  sageai-network:
+    driver: bridge
+
+volumes:
+  redis-data:
