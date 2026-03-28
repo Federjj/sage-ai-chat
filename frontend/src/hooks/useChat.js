@@ -52,6 +52,7 @@ export const useChat = (userId) => {
   const currentSessionRef = useRef(currentSession);
   const processedBubblesRef = useRef(new Set());
   const lastSentMessageRef = useRef(null);
+  const isRetryingPendingMessageRef = useRef(false);
 
   // Cargar sesiones del usuario al montar
   useEffect(() => {
@@ -69,6 +70,7 @@ export const useChat = (userId) => {
   // Limpiar burbujas procesadas cuando cambia la sesión
   useEffect(() => {
     processedBubblesRef.current.clear();
+    isRetryingPendingMessageRef.current = false;
   }, [currentSession?.session_id]);
 
   // Callbacks estables para eventos de socket
@@ -100,6 +102,7 @@ export const useChat = (userId) => {
     // Limpiar mensaje pendiente ya que la respuesta se completó
     dispatch(clearPendingMessage());
     lastSentMessageRef.current = null;
+    isRetryingPendingMessageRef.current = false;
     // Si se generó un título, actualizar la sesión en el estado
     if (data.generated_title) {
       dispatch(updateSessionTitle({
@@ -117,6 +120,7 @@ export const useChat = (userId) => {
     // Limpiar mensaje pendiente ya que ocurrió un error
     dispatch(clearPendingMessage());
     lastSentMessageRef.current = null;
+    isRetryingPendingMessageRef.current = false;
   }, [dispatch]);
 
   const handleConnect = useCallback((data) => {
@@ -124,16 +128,25 @@ export const useChat = (userId) => {
     dispatch(setSocketConnected(true));
     dispatch(setSocketError(null));
     // Si hay un mensaje pendiente, reintentar enviarlo
-    if (pendingMessage) {
-      console.log('Mensaje pendiente detectado, reintentando...', pendingMessage);
-      // Restaurar el mensaje en lastSentMessageRef para seguimiento
-      lastSentMessageRef.current = pendingMessage;
-      // Establecer estado de envío
-      dispatch(setSending(true));
-      // Enviar el mensaje pendiente a través del socket
-      socketService.emit('chat_message', pendingMessage);
-      // Limpiar pendingMessage del estado (ya se está reintentando)
-      dispatch(clearPendingMessage());
+    if (pendingMessage && !isRetryingPendingMessageRef.current) {
+      // Verificar que el mensaje pendiente pertenezca a la sesión actual
+      if (currentSessionRef.current && pendingMessage.session_id === currentSessionRef.current.session_id) {
+        console.log('Mensaje pendiente detectado, reintentando...', pendingMessage);
+        isRetryingPendingMessageRef.current = true;
+        // Restaurar el mensaje en lastSentMessageRef para seguimiento
+        lastSentMessageRef.current = pendingMessage;
+        // Establecer estado de envío
+        dispatch(setSending(true));
+        // Enviar el mensaje pendiente a través del socket
+        socketService.emit('chat_message', pendingMessage);
+        // Limpiar pendingMessage del estado (ya se está reintentando)
+        dispatch(clearPendingMessage());
+      } else {
+        // El mensaje pendiente pertenece a otra sesión, limpiarlo
+        console.log('Mensaje pendiente ignorado (sesión diferente)', pendingMessage);
+        dispatch(clearPendingMessage());
+        isRetryingPendingMessageRef.current = false;
+      }
     }
   }, [dispatch, pendingMessage]);
 
