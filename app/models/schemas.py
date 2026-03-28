@@ -175,6 +175,7 @@ class UserProfile(BaseModel):
     gender: Optional[str] = None
     age: Optional[int] = None
     birth_date: Optional[datetime] = None
+    profile_image_url: Optional[str] = None
     is_guest: bool = False
     historic_data: Optional[HistoricUserData] = None
 
@@ -186,6 +187,7 @@ class UserProfile(BaseModel):
                 "gender": "masculino",
                 "age": 21,
                 "birth_date": "2000-01-15",
+                "profile_image_url": "https://example.com/image.jpg",
                 "is_guest": False,
             }
         }

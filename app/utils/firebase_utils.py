@@ -5,7 +5,7 @@ Utilidades para Firebase - IMPLEMENTADO
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
 import firebase_admin
-from firebase_admin import credentials, firestore, auth
+from firebase_admin import credentials, firestore, auth, storage
 from app.models.schemas import UserProfile, ChatMessage, HistoricUserData
 from app.config import settings
 
@@ -38,6 +38,7 @@ class FirebaseUtils:
 
             self.db = firestore.client()
             self.auth = auth
+            self.storage_bucket = storage.bucket("sage-model.firebasestorage.app")
             FirebaseUtils._initialized = True
 
     # ==================== USUARIOS ====================
@@ -139,6 +140,8 @@ class FirebaseUtils:
             name=user_data.get("name"),
             gender=user_data.get("gender"),
             age=user_data.get("age"),
+            birth_date=user_data.get("birth_date"),
+            profile_image_url=user_data.get("profile_image_url"),
             is_guest=user_data.get("is_guest", False),
             historic_data=historic_data,
         )
@@ -159,6 +162,42 @@ class FirebaseUtils:
             return True
         except Exception:
             return False
+
+    async def upload_profile_image(
+        self, user_id: str, file_content: bytes, content_type: str = "image/jpeg"
+    ) -> str:
+        """
+        Sube una imagen de perfil a Firebase Storage y actualiza el perfil del usuario con la URL.
+
+        Args:
+            user_id: ID del usuario
+            file_content: Contenido binario del archivo
+            content_type: Tipo MIME (por defecto image/jpeg)
+
+        Returns:
+            URL pública de descarga de la imagen
+
+        Raises:
+            Exception: Si la subida falla
+        """
+        try:
+            # Crear blob en Storage: profile_images/{user_id}
+            blob = self.storage_bucket.blob(f"profile_images/{user_id}")
+            # Subir contenido
+            blob.upload_from_string(
+                file_content,
+                content_type=content_type,
+            )
+            # Hacer público (opcional, pero necesario para acceso directo)
+            blob.make_public()
+            # Obtener URL pública
+            download_url = blob.public_url
+            # Actualizar perfil del usuario con la nueva URL
+            await self.update_user_profile(user_id, {"profile_image_url": download_url})
+            return download_url
+        except Exception as e:
+            # Relanzar excepción para manejo en el endpoint
+            raise e
 
     async def delete_expired_guests(self) -> int:
         """

@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, User, Pencil, Mail, Lock, Trash2, Camera, Star, Check } from "lucide-react";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { useProfileImage } from "../hooks/useProfileImage";
+import { useAuth } from "../hooks/useAuth";
+import profileImageService from "../services/profileImageService";
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -11,6 +13,8 @@ interface ProfileModalProps {
 
 const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   const isMobile = useIsMobile();
+  const { user } = useAuth();
+  const userId = user?.uid;
 
   const [activeTab, setActiveTab] = useState<"perfil" | "cuenta" | "privacidad">("perfil");
 
@@ -18,14 +22,28 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   const { profileImage, setProfileImage } = useProfileImage();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setProfileImage(ev.target?.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    // Vista previa inmediata con data URL
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setProfileImage(ev.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    // Si hay usuario autenticado, subir a Firebase Storage
+    if (userId) {
+      try {
+        const downloadURL = await profileImageService.uploadProfileImage(userId, file);
+        // Reemplazar la data URL con la URL de Firebase
+        setProfileImage(downloadURL);
+      } catch (error) {
+        console.error('Error subiendo imagen:', error);
+        // Podríamos mostrar un mensaje de error al usuario
+        // Por ahora, solo dejamos la data URL en caché
+      }
     }
   };
 

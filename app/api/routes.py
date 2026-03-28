@@ -2,7 +2,7 @@
 Rutas principales de la API de SAGE AI
 """
 
-from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi import APIRouter, HTTPException, status, Depends, UploadFile, File
 from app.api.dependencies import get_current_user, require_same_user
 from typing import Any
 from datetime import datetime
@@ -491,6 +491,58 @@ async def update_user_profile(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error al actualizar perfil: {str(e)}",
+        )
+
+
+@router.post("/users/{user_id}/profile/image")
+async def upload_profile_image(
+    user_id: str,
+    file: UploadFile = File(...),
+    current_user_id: str = Depends(get_current_user),
+):
+    """
+    Sube una imagen de perfil para el usuario autenticado.
+    """
+    try:
+        # Verificar autorización
+        if user_id != current_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tienes permiso para subir una imagen para otro usuario",
+            )
+
+        # Validar que sea una imagen
+        if not file.content_type.startswith("image/"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El archivo debe ser una imagen",
+            )
+
+        # Validar tamaño (máximo 5 MB)
+        max_size = 5 * 1024 * 1024  # 5 MB
+        contents = await file.read()
+        if len(contents) > max_size:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La imagen no puede superar los 5 MB",
+            )
+
+        # Subir a Firebase Storage
+        download_url = await firebase_utils.upload_profile_image(
+            user_id, contents, file.content_type
+        )
+
+        return {
+            "success": True,
+            "message": "Imagen de perfil subida exitosamente",
+            "profile_image_url": download_url,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al subir imagen: {str(e)}",
         )
 
 
