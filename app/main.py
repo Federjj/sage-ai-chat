@@ -19,7 +19,7 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Configurar CORS
+# Configurar CORS para uso con socketIO
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
