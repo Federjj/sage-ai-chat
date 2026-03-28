@@ -310,6 +310,48 @@ async def delete_session(
         )
 
 
+@router.put("/sessions/{session_id}/title")
+async def update_session_title(
+    session_id: str,
+    title: str,
+    current_user_id: str = Depends(get_current_user),
+):
+    """Actualiza el título de una sesión"""
+    try:
+        # Obtener el usuario dueño de la sesión
+        session_doc = (
+            firebase_utils.db.collection("sessions").document(session_id).get()
+        )
+        if not session_doc.exists:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Sesión no encontrada"
+            )
+        session_data = session_doc.to_dict()
+        owner_id = session_data.get("user_id")
+        if owner_id != current_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tienes permiso para actualizar esta sesión",
+            )
+
+        success = await firebase_utils.update_session_title(session_id, title)
+
+        if not success:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Error al actualizar título",
+            )
+
+        return {"success": True, "message": "Título actualizado exitosamente"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al actualizar título: {str(e)}",
+        )
+
+
 @router.get("/sessions/{session_id}/messages")
 async def get_session_messages(
     session_id: str,

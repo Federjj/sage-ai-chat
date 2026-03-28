@@ -32,6 +32,7 @@ const ChatPage = () => {
     loadMoreMessages,
     startNewSession,
     deleteSession,
+    renameSession,
     selectSession,
     sendMessage,
     retryPendingMessage,
@@ -170,13 +171,13 @@ const ChatPage = () => {
     if (window.confirm("¿Estás seguro de eliminar esta conversación?")) {
       await deleteSession(sessionId);
     }
-    if (isMobile && currentSession?.id === sessionId) {
+    if (isMobile && currentSession?.session_id === sessionId) {
       window.history.back();
     }
   };
 
-  const handleRenameSession = (sessionId: string, newTitle: string) => {
-    // Backend doesn't support renaming locally easily, so skip or add API call.
+  const handleRenameSession = async (sessionId: string, newTitle: string) => {
+    await renameSession(sessionId, newTitle);
   };
 
   const handleBack = () => {

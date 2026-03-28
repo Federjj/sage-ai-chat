@@ -444,6 +444,16 @@ export const useChat = (userId) => {
     }
   };
 
+  const renameSession = async (sessionId, title) => {
+    try {
+      await chatService.updateSessionTitle(sessionId, title);
+      dispatch(updateSessionTitle({ session_id: sessionId, title }));
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  };
+
   const selectSession = (session) => {
     dispatch(setCurrentSession(session));
   };
@@ -543,6 +553,7 @@ const sendMessage = async (messageText, userProfile = null) => {
     startNewSession,
     createSession,
     deleteSession,
+    renameSession,
     selectSession,
     sendMessage,
     retryPendingMessage,

@@ -61,8 +61,8 @@ const chatSlice = createSlice({
       state.messages = [];
     },
     deleteSession: (state, action) => {
-      state.sessions = state.sessions.filter(s => s.id !== action.payload);
-      if (state.currentSession?.id === action.payload) {
+      state.sessions = state.sessions.filter(s => s.session_id !== action.payload);
+      if (state.currentSession?.session_id === action.payload) {
         state.currentSession = null;
         state.messages = [];
       }

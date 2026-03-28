@@ -84,6 +84,21 @@ class ChatService {
   }
 
   /**
+   * Actualizar título de una sesión
+   */
+  async updateSessionTitle(sessionId, title) {
+    try {
+      const response = await api.put(`/sessions/${sessionId}/title`, null, {
+        params: { title }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error actualizando título de sesión:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Actualizar datos históricos del usuario
    */
   async updateHistoricData(userId, field, value) {
