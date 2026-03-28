@@ -204,7 +204,7 @@ class FirebaseUtils:
 
     async def create_session(
         self, user_id: str, title: str = "Nueva conversación"
-    ) -> str:
+    ) -> Dict[str, Any]:
         """
         Crea una nueva sesión de chat
 
@@ -213,7 +213,8 @@ class FirebaseUtils:
             title: Título de la sesión
 
         Returns:
-            session_id
+            Dict con los datos de la sesión creada, incluyendo session_id, title,
+            user_id, created_at, last_message_at, lastMessage (vacío) y updatedAt.
         """
         session_data = {
             "user_id": user_id,
@@ -226,7 +227,37 @@ class FirebaseUtils:
         session_ref = self.db.collection("sessions").document()
         session_ref.set(session_data)
 
-        return session_ref.id
+        # Recuperar el documento creado para obtener los timestamps generados por el servidor
+        session_doc = session_ref.get()
+        if session_doc.exists:
+            session_data = session_doc.to_dict()
+            session_data["session_id"] = session_ref.id
+            # Agregar campos lastMessage y updatedAt compatibles con get_user_sessions
+            session_data["lastMessage"] = ""
+            # Usar last_message_at si está disponible, sino created_at
+            timestamp = session_data.get(
+                "last_message_at", session_data.get("created_at")
+            )
+            if timestamp:
+                session_data["updatedAt"] = (
+                    timestamp.isoformat()
+                    if hasattr(timestamp, "isoformat")
+                    else str(timestamp)
+                )
+            else:
+                session_data["updatedAt"] = None
+            return session_data
+        else:
+            # Fallback (no debería ocurrir)
+            return {
+                "session_id": session_ref.id,
+                "user_id": user_id,
+                "title": title,
+                "created_at": None,
+                "last_message_at": None,
+                "lastMessage": "",
+                "updatedAt": None,
+            }
 
     async def get_user_sessions(self, user_id: str) -> List[Dict[str, Any]]:
         """

@@ -239,9 +239,9 @@ async def create_session(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="No tienes permiso para crear sesiones para otro usuario",
             )
-        session_id = await firebase_utils.create_session(user_id, title)
+        session = await firebase_utils.create_session(user_id, title)
 
-        return {"success": True, "session_id": session_id, "title": title}
+        return {"success": True, "session": session}
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

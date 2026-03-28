@@ -83,6 +83,18 @@ const chatSlice = createSlice({
         state.currentSession.title = title;
       }
     },
+    updateSession: (state, action) => {
+      const { session_id, ...updates } = action.payload;
+      // Actualizar en la lista de sesiones
+      const sessionIndex = state.sessions.findIndex(s => s.session_id === session_id);
+      if (sessionIndex !== -1) {
+        state.sessions[sessionIndex] = { ...state.sessions[sessionIndex], ...updates };
+      }
+      // Si la sesión actual es la misma, actualizar también
+      if (state.currentSession?.session_id === session_id) {
+        state.currentSession = { ...state.currentSession, ...updates };
+      }
+    },
     setSocketConnected: (state, action) => {
       state.socketConnected = action.payload;
     },
@@ -126,6 +138,7 @@ export const {
   addSession,
   deleteSession,
   updateSessionTitle,
+  updateSession,
   setSocketConnected,
   setSocketError,
   setPendingMessage,

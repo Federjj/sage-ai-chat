@@ -15,6 +15,7 @@ import {
   addSession,
   deleteSession as deleteSessionAction,
   updateSessionTitle,
+  updateSession,
   setSocketConnected,
   setSocketError,
   setPendingMessage,
@@ -53,6 +54,7 @@ export const useChat = (userId) => {
   const processedBubblesRef = useRef(new Set());
   const lastSentMessageRef = useRef(null);
   const isRetryingPendingMessageRef = useRef(false);
+  const lastAssistantBubbleContentRef = useRef('');
 
   // Cargar sesiones del usuario al montar
   useEffect(() => {
@@ -71,6 +73,7 @@ export const useChat = (userId) => {
   useEffect(() => {
     processedBubblesRef.current.clear();
     isRetryingPendingMessageRef.current = false;
+    lastAssistantBubbleContentRef.current = '';
   }, [currentSession?.session_id]);
 
   // Callbacks estables para eventos de socket
@@ -92,6 +95,8 @@ export const useChat = (userId) => {
         timestamp: new Date().toISOString(),
       };
       dispatch(addMessage(bubble));
+      // Guardar el contenido de la burbuja para actualizar la sesión al completar
+      lastAssistantBubbleContentRef.current = data.bubble;
     }
   }, [dispatch]);
 
@@ -108,6 +113,14 @@ export const useChat = (userId) => {
       dispatch(updateSessionTitle({
         session_id: data.session_id,
         title: data.generated_title,
+      }));
+    }
+    // Actualizar la sesión con el último mensaje del asistente
+    if (lastAssistantBubbleContentRef.current) {
+      dispatch(updateSession({
+        session_id: data.session_id,
+        lastMessage: lastAssistantBubbleContentRef.current,
+        updatedAt: new Date().toISOString(),
       }));
     }
   }, [dispatch]);
@@ -458,6 +471,12 @@ const sendMessage = async (messageText, userProfile = null) => {
       timestamp: new Date().toISOString(),
     };
     dispatch(addMessage(userMessage));
+    // Actualizar la sesión con el último mensaje del usuario
+    dispatch(updateSession({
+      session_id: sessionId,
+      lastMessage: messageText,
+      updatedAt: userMessage.timestamp,
+    }));
 
     try {
       // Preparar historial (últimos 10 mensajes)

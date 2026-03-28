@@ -32,7 +32,8 @@ class ChatService {
       const response = await api.post('/sessions', null, {
         params: { user_id: userId, title }
       });
-      return response.data;
+      // El backend devuelve { success: true, session: {...} }
+      return response.data.session;
     } catch (error) {
       console.error('Error creando sesión:', error);
       throw error;
