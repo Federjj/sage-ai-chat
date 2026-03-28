@@ -174,6 +174,7 @@ class UserProfile(BaseModel):
     name: Optional[str] = None
     gender: Optional[str] = None
     age: Optional[int] = None
+    birth_date: Optional[datetime] = None
     is_guest: bool = False
     historic_data: Optional[HistoricUserData] = None
 
@@ -184,6 +185,7 @@ class UserProfile(BaseModel):
                 "name": "Carlos",
                 "gender": "masculino",
                 "age": 21,
+                "birth_date": "2000-01-15",
                 "is_guest": False,
             }
         }

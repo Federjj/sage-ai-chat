@@ -145,7 +145,8 @@ async def register_user(request: dict):
             "uid": "firebase_uid",
             "email": "user@email.com",
             "name": "Nombre",
-            "age": 20,
+            "age": 20,                       # opcional si se envía birth_date
+            "birth_date": "2000-01-15",      # opcional (formato YYYY-MM-DD)
             "gender": "masculino"
         }
     """
@@ -154,7 +155,41 @@ async def register_user(request: dict):
         email = request.get("email")
         name = request.get("name", "Usuario")
         age = request.get("age")
+        birth_date_str = request.get("birth_date")
         gender = request.get("gender")
+
+        # Calcular edad a partir de birth_date si está presente
+        birth_date = None
+        if birth_date_str:
+            try:
+                birth_date = datetime.strptime(birth_date_str, "%Y-%m-%d")
+                # Calcular edad
+                today = datetime.now()
+                age_calculated = today.year - birth_date.year
+                # Ajustar si aún no ha pasado el cumpleaños este año
+                if (today.month, today.day) < (birth_date.month, birth_date.day):
+                    age_calculated -= 1
+                age = age_calculated
+            except ValueError:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Formato de fecha de nacimiento inválido. Use YYYY-MM-DD",
+                )
+        else:
+            # Si no hay birth_date, age es obligatorio
+            if age is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Se requiere 'age' o 'birth_date'",
+                )
+            # Asegurar que age sea int
+            try:
+                age = int(age)
+            except ValueError:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="'age' debe ser un número entero",
+                )
 
         # Crear perfil del usuario en Firestore
         user_ref = firebase_utils.db.collection("users").document(uid)
@@ -166,6 +201,9 @@ async def register_user(request: dict):
             "created_at": datetime.now(),
             "is_guest": False,
         }
+        if birth_date:
+            user_data["birth_date"] = birth_date
+
         user_ref.set(user_data)
 
         # Crear datos históricos vacíos
@@ -183,6 +221,8 @@ async def register_user(request: dict):
             "message": "Usuario registrado exitosamente",
             "profile": user_data,
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
