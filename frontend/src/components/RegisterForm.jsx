@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Leaf, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 
 const RegisterForm = () => {
@@ -11,7 +13,9 @@ const RegisterForm = () => {
     age: "",
     gender: "",
   });
-  const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorLocal, setErrorLocal] = useState("");
+  
   const { register, loading } = useAuth();
   const navigate = useNavigate();
 
@@ -23,17 +27,16 @@ const RegisterForm = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
+    if (e) e.preventDefault();
+    setErrorLocal("");
 
-    // Validaciones
     if (formData.password !== formData.confirmPassword) {
-      setError("Las contraseñas no coinciden");
+      setErrorLocal("Las contraseñas no coinciden");
       return;
     }
 
     if (formData.password.length < 6) {
-      setError("La contraseña debe tener al menos 6 caracteres");
+      setErrorLocal("La contraseña debe tener al menos 6 caracteres");
       return;
     }
 
@@ -47,171 +50,144 @@ const RegisterForm = () => {
     if (result.success) {
       navigate("/chat");
     } else {
-      setError(result.error || "Error al registrarse");
+      setErrorLocal(result.error || "Error al registrarse");
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-sage-50 to-sage-100 px-4 py-12">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-lg">
-        {/* Logo y título */}
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-sage-400 mb-2">SAGE AI</h1>
-          <p className="text-gray-600">Crea tu cuenta</p>
+    <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden px-4 py-12">
+      {/* Nebula smoke background */}
+      <div className="nebula-smoke">
+        <div className="smoke-orb" />
+        <div className="smoke-orb" />
+        <div className="smoke-orb" />
+        <div className="smoke-orb" />
+        <div className="smoke-orb" />
+      </div>
+
+      <motion.div
+        className="w-full max-w-sm relative z-10"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+      >
+        <div className="text-center mb-6">
+          <motion.div
+            className="w-14 h-14 rounded-2xl bg-gradient-to-br from-sage-300 to-sage-500 flex items-center justify-center mx-auto mb-3 shadow-lg liquid-glass-hover"
+            style={{ boxShadow: "0 8px 30px hsl(158 40% 40% / 0.25)" }}
+            initial={{ scale: 0.8 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+            whileHover={{ scale: 1.08, rotate: -5 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <Leaf className="w-7 h-7 text-primary-foreground" />
+          </motion.div>
+          <h1 className="text-2xl font-bold text-foreground tracking-tight">Crear cuenta</h1>
+          <p className="text-sm text-muted-foreground mt-1">Únete a SAGE</p>
         </div>
 
-        {/* Formulario */}
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-              {error}
+        <form onSubmit={handleSubmit} className="glass rounded-3xl p-6 space-y-3.5">
+          {errorLocal && (
+            <div className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-2 rounded-xl text-center">
+              {errorLocal}
             </div>
           )}
-
-          <div className="space-y-4">
-            <div>
-              <label
-                htmlFor="name"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Nombre
-              </label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                required
-                value={formData.name}
-                onChange={handleChange}
-                className="input-field"
-                placeholder="Tu nombre"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Email
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="input-field"
-                placeholder="tu@email.com"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="age"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Edad
-                </label>
-                <input
-                  id="age"
-                  name="age"
-                  type="number"
-                  required
-                  min="16"
-                  max="100"
-                  value={formData.age}
-                  onChange={handleChange}
-                  className="input-field"
-                  placeholder="20"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="gender"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Género
-                </label>
-                <select
-                  id="gender"
-                  name="gender"
-                  required
-                  value={formData.gender}
-                  onChange={handleChange}
-                  className="input-field"
-                >
-                  <option value="">Selecciona</option>
-                  <option value="masculino">Masculino</option>
-                  <option value="femenino">Femenino</option>
-                  <option value="otro">Otro</option>
-                  <option value="prefiero_no_decir">Prefiero no decir</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Contraseña
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                className="input-field"
-                placeholder="••••••••"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="confirmPassword"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Confirmar contraseña
-              </label>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                required
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                className="input-field"
-                placeholder="••••••••"
-              />
-            </div>
+          
+          <input
+            type="text"
+            name="name"
+            value={formData.name}
+            onChange={handleChange}
+            required
+            placeholder="Nombre completo"
+            className="w-full px-4 py-3 rounded-xl bg-muted/50 border border-border/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-sage-300/50 focus:border-sage-300/30 caret-[#2E7A63] transition-all duration-200 liquid-glass-hover"
+          />
+          <input
+            type="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            required
+            placeholder="Correo electrónico"
+            className="w-full px-4 py-3 rounded-xl bg-muted/50 border border-border/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-sage-300/50 focus:border-sage-300/30 caret-[#2E7A63] transition-all duration-200 liquid-glass-hover"
+          />
+          
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              type="number"
+              name="age"
+              value={formData.age}
+              onChange={handleChange}
+              required
+              min="16"
+              max="100"
+              placeholder="Edad (ej. 20)"
+              className="w-full px-4 py-3 rounded-xl bg-muted/50 border border-border/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-sage-300/50 focus:border-sage-300/30 caret-[#2E7A63] transition-all duration-200 liquid-glass-hover"
+            />
+            <select
+              name="gender"
+              value={formData.gender}
+              onChange={handleChange}
+              required
+              className="w-full px-4 py-3 rounded-xl bg-muted/50 border border-border/50 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sage-300/50 focus:border-sage-300/30 caret-[#2E7A63] transition-all duration-200 liquid-glass-hover appearance-none"
+            >
+              <option value="">Género</option>
+              <option value="masculino">Masculino</option>
+              <option value="femenino">Femenino</option>
+              <option value="otro">Otro</option>
+              <option value="prefiero_no_decir">Prefiero no decir</option>
+            </select>
           </div>
 
-          <button
+          <div className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              placeholder="Contraseña (mín 6 car.)"
+              className="w-full px-4 py-3 rounded-xl bg-muted/50 border border-border/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-sage-300/50 focus:border-sage-300/30 caret-[#2E7A63] transition-all duration-200 pr-11 liquid-glass-hover"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          
+          <input
+            type="password"
+            name="confirmPassword"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            required
+            placeholder="Confirmar contraseña"
+            className="w-full px-4 py-3 rounded-xl bg-muted/50 border border-border/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-sage-300/50 focus:border-sage-300/30 caret-[#2E7A63] transition-all duration-200 liquid-glass-hover"
+          />
+
+          <motion.button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-3 mt-2 rounded-xl bg-gradient-to-r from-sage-400 to-sage-500 text-primary-foreground font-medium text-sm transition-all duration-300 disabled:opacity-50"
+            style={{ boxShadow: "0 4px 15px hsl(158 40% 40% / 0.3)" }}
+            whileHover={!loading ? { scale: 1.02, boxShadow: "0 8px 25px hsl(158 40% 40% / 0.4)" } : undefined}
+            whileTap={!loading ? { scale: 0.97 } : undefined}
           >
-            {loading ? "Creando cuenta..." : "Crear cuenta"}
-          </button>
+            {loading ? "Registrando..." : "Registrarse"}
+          </motion.button>
         </form>
 
-        {/* Link a login */}
-        <p className="text-center text-sm text-gray-600">
+        <p className="text-center text-xs text-muted-foreground mt-5">
           ¿Ya tienes cuenta?{" "}
-          <Link
-            to="/login"
-            className="font-medium text-sage-400 hover:text-sage-500"
-          >
-            Inicia sesión aquí
+          <Link to="/login" className="text-sage-400 hover:text-sage-500 font-medium transition-colors">
+            Inicia sesión
           </Link>
         </p>
-      </div>
+      </motion.div>
     </div>
   );
 };

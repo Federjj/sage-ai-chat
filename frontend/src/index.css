@@ -1,65 +1,563 @@
+@import url('https://fonts.cdnfonts.com/css/sf-pro-display');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --background: 150 10% 88%;
+    --foreground: 160 10% 15%;
+
+    --card: 150 15% 98%;
+    --card-foreground: 160 10% 15%;
+
+    --popover: 150 15% 98%;
+    --popover-foreground: 160 10% 15%;
+
+    --primary: 160 40% 40%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 155 30% 85%;
+    --secondary-foreground: 160 30% 20%;
+
+    --muted: 150 15% 88%;
+    --muted-foreground: 155 10% 45%;
+
+    --accent: 160 35% 75%;
+    --accent-foreground: 160 40% 15%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 155 20% 82%;
+    --input: 155 20% 85%;
+    --ring: 160 40% 40%;
+
+    --radius: 1.25rem;
+
+    /* Sage palette */
+    --sage-50: 155 30% 81%;
+    --sage-100: 155 30% 69%;
+    --sage-200: 155 30% 57%;
+    --sage-300: 158 32% 48%;
+    --sage-400: 158 40% 40%;
+    --sage-500: 158 45% 33%;
+
+    /* Glass effects */
+    --glass-bg: 155 30% 92% / 0.55;
+    --glass-border: 155 25% 80% / 0.4;
+    --glass-shadow: 160 40% 30% / 0.1;
+    --glass-blur: 24px;
+
+    /* Chat bubbles */
+    --bubble-user: 158 40% 40%;
+    --bubble-user-foreground: 0 0% 100%;
+    --bubble-sage: 150 15% 92%;
+    --bubble-sage-foreground: 160 10% 20%;
+
+    /* Sidebar */
+    --sidebar-background: 150 15% 94%;
+    --sidebar-foreground: 160 10% 25%;
+    --sidebar-primary: 158 40% 40%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 155 25% 88%;
+    --sidebar-accent-foreground: 160 30% 20%;
+    --sidebar-border: 155 20% 85%;
+    --sidebar-ring: 160 40% 40%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-size: 125%;
+  }
+
+  /* Larger base font on mobile for readability */
+  @media (max-width: 767px) {
+    html {
+      font-size: 100%;
+    }
+  }
+
   body {
-    @apply bg-gray-50 text-gray-900;
+    @apply bg-background text-foreground;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
 @layer components {
-  /* Estilos personalizados para burbujas de chat */
-  .chat-bubble {
-    @apply rounded-2xl px-4 py-2 max-w-[80%] break-words;
+
+  /* Liquid Glass effect */
+  .glass {
+    background: hsl(var(--glass-bg));
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow:
+      0 8px 32px hsl(var(--glass-shadow)),
+      inset 0 1px 0 hsl(155 30% 100% / 0.25);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
-  
-  .chat-bubble-user {
-    @apply bg-sage-300 text-white ml-auto;
+
+  .glass:hover {
+    background: hsl(155 30% 92% / 0.72);
+    box-shadow:
+      0 12px 40px hsl(160 40% 30% / 0.15),
+      inset 0 1px 0 hsl(155 30% 100% / 0.35);
   }
-  
-  .chat-bubble-sage {
-    @apply bg-white text-gray-800 border border-gray-200;
+
+  .glass-strong {
+    background: hsl(155 25% 94% / 0.75);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid hsl(155 25% 82% / 0.5);
+    box-shadow:
+      0 8px 32px hsl(var(--glass-shadow)),
+      inset 0 1px 0 hsl(155 30% 100% / 0.3);
   }
-  
-  /* Animación de escritura */
-  .typing-indicator {
-    @apply flex space-x-1;
+
+  .glass-dark {
+    background: hsl(158 40% 35% / 0.85);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid hsl(158 35% 50% / 0.3);
+    box-shadow:
+      0 8px 32px hsl(158 40% 20% / 0.2),
+      inset 0 1px 0 hsl(155 30% 70% / 0.15);
   }
-  
-  .typing-dot {
-    @apply w-2 h-2 bg-sage-300 rounded-full animate-bounce;
+
+  /* Liquid glass hover effect - only affects container, not text */
+  .liquid-glass-hover {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
   }
-  
-  /* Botones personalizados */
-  .btn-primary {
-    @apply bg-sage-300 hover:bg-sage-400 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+
+  .liquid-glass-hover:hover {
+    transform: scale(1.02);
+    box-shadow:
+      0 8px 32px hsl(210 40% 50% / 0.12),
+      0 0 0 1px hsl(210 50% 80% / 0.2),
+      inset 0 1px 0 hsl(210 60% 100% / 0.25);
   }
-  
-  .btn-secondary {
-    @apply bg-white hover:bg-gray-50 text-sage-400 border border-sage-300 font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+
+  .liquid-glass-hover:active {
+    transform: scale(0.97);
   }
-  
-  /* Inputs personalizados */
-  .input-field {
-    @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-300 focus:border-transparent;
+
+  /* User bubble glass hover */
+  .bubble-user-hover:hover {
+    background: hsl(158 52% 35% / 0.85) !important;
+    box-shadow:
+      0 8px 28px hsl(158 50% 25% / 0.25),
+      inset 0 1px 0 hsl(155 40% 70% / 0.2);
+    transform: scale(1.02);
+  }
+
+  /* Sage bubble glass hover */
+  .bubble-sage-hover:hover {
+    background: hsl(150 20% 94% / 0.4) !important;
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow:
+      0 8px 28px hsl(160 30% 50% / 0.12),
+      inset 0 1px 0 hsl(155 30% 100% / 0.25);
+    transform: scale(1.02);
+  }
+
+  /* iMessage-style chat bubbles */
+  .bubble-user {
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: hsl(158 50% 38% / 0.92);
+    color: hsl(var(--bubble-user-foreground));
+    border-radius: 20px 20px 4px 20px;
+    padding: 10px 16px;
+    max-width: 70%;
+    word-wrap: break-word;
+    box-shadow: 0 4px 16px hsl(158 50% 25% / 0.3);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bubble-sage {
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: hsl(var(--bubble-sage) / 0.5);
+    color: hsl(var(--bubble-sage-foreground));
+    border-radius: 20px 20px 20px 4px;
+    padding: 10px 16px;
+    max-width: 70%;
+    word-wrap: break-word;
+    box-shadow: 0 4px 16px hsl(160 10% 50% / 0.1);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    border: 1px solid hsl(155 25% 80% / 0.3);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Chat area background pattern (like WhatsApp) */
+  .chat-pattern-bg {
+    position: relative;
+    background-image:
+      radial-gradient(circle at 20% 50%, hsl(155 30% 70% / 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, hsl(210 30% 70% / 0.06) 0%, transparent 40%),
+      radial-gradient(circle at 60% 80%, hsl(158 35% 55% / 0.07) 0%, transparent 45%);
+    background-color: transparent;
+  }
+
+  .chat-pattern-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%233D8F78' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  /* Liquid hover on interactive elements */
+  .liquid-hover {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .liquid-hover::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: radial-gradient(circle, hsl(155 30% 80% / 0.3) 0%, transparent 70%);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.5s ease, height 0.5s ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .liquid-hover:hover::before {
+    width: 300%;
+    height: 300%;
+  }
+
+  /* Nebula smoke background - vivid contrasting smoke */
+  .nebula-smoke {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+    background: linear-gradient(160deg,
+        hsl(155 18% 78%) 0%,
+        hsl(165 15% 75%) 30%,
+        hsl(145 12% 80%) 60%,
+        hsl(170 18% 76%) 100%);
+  }
+
+  .nebula-smoke .smoke-orb {
+    position: absolute;
+    border-radius: 50%;
+    will-change: transform, opacity;
+  }
+
+  .nebula-smoke .smoke-orb:nth-child(1) {
+    width: 65vw;
+    height: 65vw;
+    top: -25%;
+    right: -20%;
+    background: radial-gradient(ellipse at center,
+        hsl(158 45% 50% / 0.5) 0%,
+        hsl(155 40% 55% / 0.3) 30%,
+        hsl(160 35% 60% / 0.1) 60%,
+        transparent 75%);
+    filter: blur(50px);
+    animation: smoke-orbit-1 14s ease-in-out infinite;
+  }
+
+  .nebula-smoke .smoke-orb:nth-child(2) {
+    width: 55vw;
+    height: 55vw;
+    bottom: -20%;
+    left: -15%;
+    background: radial-gradient(ellipse at center,
+        hsl(210 40% 60% / 0.45) 0%,
+        hsl(220 35% 65% / 0.25) 35%,
+        hsl(200 30% 70% / 0.1) 60%,
+        transparent 75%);
+    filter: blur(55px);
+    animation: smoke-orbit-2 18s ease-in-out infinite;
+  }
+
+  .nebula-smoke .smoke-orb:nth-child(3) {
+    width: 50vw;
+    height: 50vw;
+    top: 30%;
+    left: 20%;
+    background: radial-gradient(ellipse at center,
+        hsl(280 30% 60% / 0.3) 0%,
+        hsl(260 25% 65% / 0.15) 40%,
+        transparent 70%);
+    filter: blur(60px);
+    animation: smoke-orbit-3 20s ease-in-out infinite;
+  }
+
+  .nebula-smoke .smoke-orb:nth-child(4) {
+    width: 45vw;
+    height: 45vw;
+    top: 10%;
+    left: -10%;
+    background: radial-gradient(ellipse at center,
+        hsl(170 50% 55% / 0.35) 0%,
+        hsl(155 40% 50% / 0.15) 45%,
+        transparent 70%);
+    filter: blur(45px);
+    animation: smoke-orbit-4 12s ease-in-out infinite;
+  }
+
+  .nebula-smoke .smoke-orb:nth-child(5) {
+    width: 40vw;
+    height: 40vw;
+    bottom: 10%;
+    right: 5%;
+    background: radial-gradient(ellipse at center,
+        hsl(190 35% 55% / 0.35) 0%,
+        hsl(210 30% 60% / 0.15) 40%,
+        transparent 70%);
+    filter: blur(50px);
+    animation: smoke-orbit-5 16s ease-in-out infinite;
+  }
+
+  @keyframes smoke-orbit-1 {
+
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1) rotate(0deg);
+    }
+
+    25% {
+      transform: translate(-60px, 40px) scale(1.2) rotate(8deg);
+    }
+
+    50% {
+      transform: translate(30px, -50px) scale(0.9) rotate(-5deg);
+    }
+
+    75% {
+      transform: translate(-40px, -20px) scale(1.15) rotate(12deg);
+    }
+  }
+
+  @keyframes smoke-orbit-2 {
+
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1) rotate(0deg);
+    }
+
+    33% {
+      transform: translate(70px, -50px) scale(1.15) rotate(-8deg);
+    }
+
+    66% {
+      transform: translate(-40px, 30px) scale(1.1) rotate(6deg);
+    }
+  }
+
+  @keyframes smoke-orbit-3 {
+
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+
+    25% {
+      transform: translate(-50px, 40px) scale(1.2);
+    }
+
+    50% {
+      transform: translate(40px, -30px) scale(0.85);
+    }
+
+    75% {
+      transform: translate(20px, 50px) scale(1.1);
+    }
+  }
+
+  @keyframes smoke-orbit-4 {
+
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1) rotate(0deg);
+    }
+
+    50% {
+      transform: translate(60px, -40px) scale(1.25) rotate(-10deg);
+    }
+  }
+
+  @keyframes smoke-orbit-5 {
+
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+
+    33% {
+      transform: translate(-30px, -50px) scale(1.15);
+    }
+
+    66% {
+      transform: translate(50px, 20px) scale(0.95);
+    }
+  }
+
+  /* Nebula loading animation */
+  @keyframes nebula-pulse {
+
+    0%,
+    100% {
+      transform: scale(1) rotate(0deg);
+      opacity: 0.6;
+    }
+
+    25% {
+      transform: scale(1.1) rotate(90deg);
+      opacity: 0.8;
+    }
+
+    50% {
+      transform: scale(1.2) rotate(180deg);
+      opacity: 1;
+    }
+
+    75% {
+      transform: scale(1.1) rotate(270deg);
+      opacity: 0.8;
+    }
+  }
+
+  @keyframes nebula-float {
+
+    0%,
+    100% {
+      transform: translateY(0) scale(1);
+    }
+
+    50% {
+      transform: translateY(-20px) scale(1.05);
+    }
+  }
+
+  @keyframes liquid-morph {
+
+    0%,
+    100% {
+      border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+    }
+
+    25% {
+      border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%;
+    }
+
+    50% {
+      border-radius: 50% 60% 30% 60% / 30% 60% 70% 40%;
+    }
+
+    75% {
+      border-radius: 60% 40% 60% 30% / 70% 30% 50% 60%;
+    }
+  }
+
+  @keyframes float-blob {
+
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+
+    33% {
+      transform: translate(30px, -30px) scale(1.1);
+    }
+
+    66% {
+      transform: translate(-20px, 20px) scale(0.9);
+    }
+  }
+
+  @keyframes typing-dot {
+
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.4;
+    }
+
+    30% {
+      transform: translateY(-6px);
+      opacity: 1;
+    }
+  }
+
+  .nebula-blob {
+    animation: liquid-morph 8s ease-in-out infinite, float-blob 10s ease-in-out infinite;
+  }
+
+  .nebula-blob-2 {
+    animation: liquid-morph 10s ease-in-out infinite reverse, float-blob 12s ease-in-out infinite reverse;
+  }
+
+  .nebula-blob-3 {
+    animation: liquid-morph 12s ease-in-out infinite, float-blob 8s ease-in-out infinite;
+    animation-delay: -4s;
+  }
+
+  /* Dropdown glass - strong frosted translucent */
+  .dropdown-glass {
+    background: hsl(155 25% 95% / 0.45);
+    backdrop-filter: blur(40px) saturate(1.8) brightness(1.05);
+    -webkit-backdrop-filter: blur(40px) saturate(1.8) brightness(1.05);
+    border: 1px solid hsl(155 30% 85% / 0.5);
+    box-shadow:
+      0 16px 48px hsl(160 40% 25% / 0.2),
+      0 4px 12px hsl(160 40% 30% / 0.1),
+      inset 0 1px 0 hsl(155 30% 100% / 0.5),
+      inset 0 -1px 0 hsl(155 20% 70% / 0.15);
+  }
+
+  /* Scrollbar styling */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(155 20% 78%);
+    border-radius: 3px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(155 25% 68%);
   }
 }
 
 @layer utilities {
-  /* Animación de fade-in para burbujas */
-  .animate-fade-in {
-    animation: fadeIn 0.3s ease-in;
-  }
-  
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  .text-balance {
+    text-wrap: balance;
   }
 }

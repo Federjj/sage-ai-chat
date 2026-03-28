@@ -188,12 +188,19 @@ export const useChat = (userId) => {
     };
   }, [userId, dispatch, handleAssistantBubble, handleAssistantComplete, handleError, handleConnect, handleDisconnect, handleConnectError]);
 
+  const justCreatedSessionRef = useRef(false);
+
   // Cargar mensajes cuando cambia la sesión actual
   useEffect(() => {
     console.log('useEffect currentSession?.session_id:', currentSession?.session_id);
     if (currentSession?.session_id) {
-      console.log('Cargando mensajes para sesión:', currentSession.session_id);
-      loadMessages(currentSession.session_id);
+      if (justCreatedSessionRef.current) {
+        console.log('Sesión recién creada temporalmente, omitiendo loadMessages para no borrar el primer mensaje optimista.');
+        justCreatedSessionRef.current = false;
+      } else {
+        console.log('Cargando mensajes para sesión:', currentSession.session_id);
+        loadMessages(currentSession.session_id);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSession?.session_id]);
@@ -393,6 +400,7 @@ export const useChat = (userId) => {
   const createSession = async (title = 'Nueva conversación') => {
     try {
       const newSession = await chatService.createSession(userId, title);
+      justCreatedSessionRef.current = true;
       dispatch(createNewSession(newSession));
       return { success: true, session: newSession };
     } catch (error) {

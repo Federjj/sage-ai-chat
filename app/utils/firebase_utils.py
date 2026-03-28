@@ -236,7 +236,7 @@ class FirebaseUtils:
             user_id: ID del usuario
 
         Returns:
-            Lista de sesiones
+            Lista de sesiones con últimos mensajes y timestamps
         """
         try:
             # Simplificar query - solo filtrar por user_id sin ordenar
@@ -249,6 +249,48 @@ class FirebaseUtils:
             for session in sessions:
                 session_data = session.to_dict()
                 session_data["session_id"] = session.id
+
+                # Obtener el último mensaje de la sesión (orden descendente por "order")
+                last_message_query = (
+                    self.db.collection("sessions")
+                    .document(session.id)
+                    .collection("messages")
+                    .order_by("order", direction=firestore.Query.DESCENDING)
+                    .limit(1)
+                    .stream()
+                )
+                last_message = None
+                last_message_created_at = None
+                for msg in last_message_query:
+                    last_message = msg.to_dict()
+                    last_message_created_at = last_message.get("created_at")
+                    break
+
+                # Agregar campos adicionales esperados por el frontend
+                session_data["lastMessage"] = (
+                    last_message.get("content", "") if last_message else ""
+                )
+                # Usar created_at del último mensaje, o last_message_at de la sesión, o created_at de la sesión
+                if last_message_created_at:
+                    session_data["updatedAt"] = (
+                        last_message_created_at.isoformat()
+                        if hasattr(last_message_created_at, "isoformat")
+                        else str(last_message_created_at)
+                    )
+                else:
+                    # Fallback a last_message_at o created_at de la sesión
+                    timestamp = session_data.get(
+                        "last_message_at", session_data.get("created_at")
+                    )
+                    if timestamp:
+                        session_data["updatedAt"] = (
+                            timestamp.isoformat()
+                            if hasattr(timestamp, "isoformat")
+                            else str(timestamp)
+                        )
+                    else:
+                        session_data["updatedAt"] = None
+
                 result.append(session_data)
 
             # Ordenar en Python en lugar de Firestore
