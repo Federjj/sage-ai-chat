@@ -81,6 +81,18 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   const [year, setYear] = useState("2000");
   const [isEditingDob, setIsEditingDob] = useState(false);
   const [dobError, setDobError] = useState("");
+  const [editingDay, setEditingDay] = useState(day);
+  const [editingMonth, setEditingMonth] = useState(month);
+  const [editingYear, setEditingYear] = useState(year);
+
+  // Sincronizar valores de edición cuando se active el popup
+  useEffect(() => {
+    if (isEditingDob) {
+      setEditingDay(day);
+      setEditingMonth(month);
+      setEditingYear(year);
+    }
+  }, [isEditingDob, day, month, year]);
 
   const [gender, setGender] = useState("Masculino");
   const [isEditingGender, setIsEditingGender] = useState(false);
@@ -161,11 +173,11 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   };
 
   const handleDobSave = async () => {
-    if (!day || !month || !year) {
+    if (!editingDay || !editingMonth || !editingYear) {
       setDobError("Por favor completa los tres campos.");
       return;
     }
-    if (!isOver18(day, month, year)) {
+    if (!isOver18(editingDay, editingMonth, editingYear)) {
       setDobError("Debes ser mayor de 18 años.");
       return;
     }
@@ -174,8 +186,12 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
       return;
     }
     try {
-      const birth_date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      const birth_date = `${editingYear}-${editingMonth.padStart(2, '0')}-${editingDay.padStart(2, '0')}`;
       await authService.updateUserProfile(userId, { birth_date });
+      // Actualizar los estados globales
+      setDay(editingDay);
+      setMonth(editingMonth);
+      setYear(editingYear);
       setDobError("");
       setIsEditingDob(false);
     } catch (error) {
@@ -548,13 +564,13 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
                   <div className="flex flex-col gap-3">
                     <input
                       type="date"
-                      value={`${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`}
+                      value={`${editingYear}-${editingMonth.padStart(2, "0")}-${editingDay.padStart(2, "0")}`}
                       onChange={(e) => {
                         const [y, m, d] = e.target.value.split('-');
                         if (y && m && d) {
-                          setYear(y);
-                          setMonth(m);
-                          setDay(d);
+                          setEditingYear(y);
+                          setEditingMonth(m);
+                          setEditingDay(d);
                         }
                       }}
                       className="w-full glass rounded-xl text-lg p-3 border border-white/40 shadow-sm focus:outline-none focus:ring-2 focus:ring-sage-300 text-foreground font-semibold uppercase tracking-wider block"
@@ -563,24 +579,24 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
                 ) : (
                   <div className="flex gap-2 items-center justify-center glass p-3 rounded-2xl shadow-sm">
                     <input
-                      value={day}
-                      onChange={(e) => setDay(e.target.value)}
+                      value={editingDay}
+                      onChange={(e) => setEditingDay(e.target.value)}
                       placeholder="DD"
                       className="w-14 text-center glass rounded-lg text-base font-semibold p-2 border-transparent focus:ring-sage-400 focus:outline-none focus:ring-2 focus:ring-sage-300"
                       maxLength={2}
                     />
                     <span className="text-sage-400 font-bold text-lg">/</span>
                     <input
-                      value={month}
-                      onChange={(e) => setMonth(e.target.value)}
+                      value={editingMonth}
+                      onChange={(e) => setEditingMonth(e.target.value)}
                       placeholder="MM"
                       className="w-14 text-center glass rounded-lg text-base font-semibold p-2 border-transparent focus:ring-sage-400 focus:outline-none focus:ring-2 focus:ring-sage-300"
                       maxLength={2}
                     />
                     <span className="text-sage-400 font-bold text-lg">/</span>
                     <input
-                      value={year}
-                      onChange={(e) => setYear(e.target.value)}
+                      value={editingYear}
+                      onChange={(e) => setEditingYear(e.target.value)}
                       placeholder="AAAA"
                       className="w-20 text-center glass rounded-lg text-base font-semibold p-2 border-transparent focus:ring-sage-400 focus:outline-none focus:ring-2 focus:ring-sage-300"
                       maxLength={4}
