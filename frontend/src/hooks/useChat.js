@@ -55,13 +55,26 @@ export const useChat = (userId) => {
   const lastSentMessageRef = useRef(null);
   const isRetryingPendingMessageRef = useRef(false);
   const lastAssistantBubbleContentRef = useRef('');
+  const sessionsLoadedRef = useRef(false);
+  const lastUserIdRef = useRef(null);
 
   // Cargar sesiones del usuario al montar
   useEffect(() => {
-    if (userId) {
-      loadSessions();
+    if (!userId) return;
+    // Si ya cargamos sesiones para este userId, no repetir
+    if (sessionsLoadedRef.current && lastUserIdRef.current === userId) {
+      console.log('Sesiones ya cargadas para este usuario, omitiendo');
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Resetear si el userId cambió
+    if (lastUserIdRef.current !== userId) {
+      sessionsLoadedRef.current = false;
+    }
+    if (!sessionsLoadedRef.current) {
+      loadSessions();
+      sessionsLoadedRef.current = true;
+      lastUserIdRef.current = userId;
+    }
   }, [userId]);
 
   // Actualizar ref de sesión actual

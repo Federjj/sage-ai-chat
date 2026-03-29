@@ -3,6 +3,12 @@ import { useDispatch, useSelector } from 'react-redux';
 import { setUser, setUserProfile, setLoading, logout } from '../features/auth/authSlice';
 import authService from '../services/authService';
 
+// Estado global de autenticación (singleton)
+let globalAuthState = {
+  subscriptionActive: false,
+  loadedProfileForUser: null,
+};
+
 /**
  * Hook personalizado para manejar autenticación
  */
@@ -12,26 +18,25 @@ export const useAuth = () => {
   const authChecked = useRef(false);
   const isMountedRef = useRef(true);
   const subscriptionActiveRef = useRef(false);
+  const isInitialLoadRef = useRef(true);
 
   useEffect(() => {
     console.log('useAuth: useEffect ejecutado, user:', user ? user.uid : 'null', 'authChecked:', authChecked.current);
     isMountedRef.current = true;
     
-    // Si ya hay una suscripción activa, salir para evitar duplicados
-    if (subscriptionActiveRef.current) {
-      console.log('useAuth: Suscripción ya activa, saliendo del efecto');
+    // Si ya hay una suscripción global activa, salir para evitar duplicados
+    if (globalAuthState.subscriptionActive) {
+      console.log('useAuth: Suscripción global ya activa, saliendo del efecto');
       return;
     }
-    subscriptionActiveRef.current = true;
-    console.log('useAuth: Suscripción activada');
+    globalAuthState.subscriptionActive = true;
+    console.log('useAuth: Suscripción global activada');
     
     // Solo activar loading si no hay usuario autenticado y aún no hemos verificado autenticación
     if (!user && !authChecked.current) {
       dispatch(setLoading(true));
       console.log('useAuth: loading establecido en true');
     }
-    
-    let isInitialLoad = true;
     
     // Verificar si hay usuario invitado en localStorage
     const guestId = localStorage.getItem('guestId');
@@ -66,22 +71,34 @@ export const useAuth = () => {
         return;
       }
       if (firebaseUser) {
-        try {
-          // Solo cargar perfil en la carga inicial o si no existe
-          if (isInitialLoad) {
-            console.log('useAuth: Carga inicial, obteniendo perfil...');
+        // Si ya tenemos el perfil para este usuario, no volver a cargar
+        if (userProfile && userProfile.user_id === firebaseUser.uid) {
+          console.log('useAuth: Perfil ya cargado, actualizando solo usuario');
+          dispatch(setUser(firebaseUser));
+        } else if (isInitialLoadRef.current) {
+          // Carga inicial: obtener perfil completo
+          console.log('useAuth: Carga inicial, obteniendo perfil...');
+          try {
             const profile = await authService.getUserProfile(firebaseUser.uid);
             dispatch(setUser(firebaseUser));
             dispatch(setUserProfile(profile));
-            isInitialLoad = false;
             console.log('useAuth: Perfil obtenido, usuario autenticado');
-          } else {
-            // En cambios posteriores, solo actualizar el usuario
+          } catch (error) {
+            console.error('Error obteniendo perfil:', error);
             dispatch(setUser(firebaseUser));
           }
-        } catch (error) {
-          console.error('Error obteniendo perfil:', error);
-          dispatch(setUser(firebaseUser));
+          isInitialLoadRef.current = false;
+        } else {
+          // Cambio de usuario o recarga: cargar perfil solo si no existe
+          console.log('useAuth: Cambio de usuario, obteniendo perfil...');
+          try {
+            const profile = await authService.getUserProfile(firebaseUser.uid);
+            dispatch(setUser(firebaseUser));
+            dispatch(setUserProfile(profile));
+          } catch (error) {
+            console.error('Error obteniendo perfil:', error);
+            dispatch(setUser(firebaseUser));
+          }
         }
       } else {
         console.log('useAuth: No hay usuario de Firebase, despachando logout');
@@ -92,9 +109,13 @@ export const useAuth = () => {
       console.log('useAuth: loading establecido en false, authChecked true');
     });
 
+    // Guardar la función de desuscripción globalmente (para poder limpiar si fuera necesario)
+    globalAuthState.unsubscribe = unsubscribe;
+
     return () => {
-      console.log('useAuth: Cleanup del efecto, desuscribiendo');
-      unsubscribe();
+      // No desuscribimos globalmente porque la suscripción debe persistir mientras la aplicación viva.
+      // Solo limpiamos las referencias de este componente.
+      console.log('useAuth: Cleanup del efecto (solo referencias locales)');
       subscriptionActiveRef.current = false;
       isMountedRef.current = false;
     };

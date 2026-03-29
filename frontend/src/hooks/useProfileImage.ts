@@ -5,7 +5,7 @@ import profileImageService from "../services/profileImageService";
 const PROFILE_IMAGE_KEY = "sage-profile-img";
 
 export const useProfileImage = () => {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const userId = user?.uid;
 
   const [profileImage, setProfileImageState] = useState<string | null>(() => {
@@ -54,19 +54,13 @@ export const useProfileImage = () => {
   useEffect(() => {
     if (!userId) return;
 
-    const loadFirebaseImage = async () => {
-      try {
-        const firebaseUrl = await profileImageService.getProfileImageUrl(userId);
-        if (firebaseUrl && firebaseUrl !== profileImage) {
-          setProfileImage(firebaseUrl);
-        }
-      } catch (error) {
-        console.warn('No se pudo cargar la imagen desde Firestore:', error);
-      }
-    };
-
-    loadFirebaseImage();
-  }, [userId]);
+    // Obtener la URL del perfil ya cargado en Redux
+    const firestoreUrl = userProfile?.profile_image_url;
+    if (firestoreUrl && firestoreUrl !== profileImage) {
+      setProfileImage(firestoreUrl);
+    }
+    // Si no hay URL, no hacemos nada (la imagen permanece null o la actual)
+  }, [userId, userProfile, profileImage, setProfileImage]);
 
   return { profileImage, setProfileImage };
 };

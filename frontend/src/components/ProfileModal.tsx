@@ -14,7 +14,7 @@ interface ProfileModalProps {
 
 const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   const isMobile = useIsMobile();
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const userId = user?.uid;
 
 
@@ -41,6 +41,11 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
         const downloadURL = await profileImageService.uploadProfileImage(userId, file);
         // Reemplazar la data URL con la URL de Firebase
         setProfileImage(downloadURL);
+        // Forzar recarga del perfil desde backend para asegurar consistencia
+        const updatedProfile = await authService.getUserProfile(userId);
+        if (updatedProfile?.profile_image_url) {
+          setProfileImage(updatedProfile.profile_image_url);
+        }
       } catch (error) {
         console.error('Error subiendo imagen:', error);
         // Podríamos mostrar un mensaje de error al usuario
@@ -119,6 +124,27 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   // Cargar perfil del usuario desde el backend
   useEffect(() => {
     if (isOpen && userId) {
+      // Si ya tenemos el perfil en Redux y corresponde al mismo usuario, usarlo
+      if (userProfile && userProfile.user_id === userId) {
+        if (userProfile.name) setName(userProfile.name);
+        if (userProfile.gender) setGender(userProfile.gender);
+        if (userProfile.birth_date) {
+          const [y, m, d] = userProfile.birth_date.split('-');
+          if (y && m && d) {
+            setYear(y);
+            setMonth(m.padStart(2, '0'));
+            setDay(d.padStart(2, '0'));
+          }
+        }
+        if (userProfile.email) setEmail(userProfile.email);
+        if (userProfile.profile_image_url) {
+          setProfileImage(userProfile.profile_image_url);
+        }
+        // No es necesario llamar al backend porque ya tenemos los datos
+        return;
+      }
+
+      // Si no tenemos perfil en Redux o no coincide, cargar desde el backend
       const loadProfile = async () => {
         try {
           const profile = await authService.getUserProfile(userId);
@@ -149,7 +175,7 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
       };
       loadProfile();
     }
-  }, [isOpen, userId, setProfileImage, setName, setGender, setYear, setMonth, setDay, setEmail]);
+  }, [isOpen, userId, userProfile, setProfileImage, setName, setGender, setYear, setMonth, setDay, setEmail]);
 
   // Autofocus handlers
   useEffect(() => {
