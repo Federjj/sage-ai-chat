@@ -5,6 +5,7 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import { useProfileImage } from "../hooks/useProfileImage";
 import { useAuth } from "../hooks/useAuth";
 import profileImageService from "../services/profileImageService";
+import authService from "../services/authService";
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   const isMobile = useIsMobile();
   const { user } = useAuth();
   const userId = user?.uid;
+
 
   const [activeTab, setActiveTab] = useState<"perfil" | "cuenta" | "privacidad">("perfil");
 
@@ -51,6 +53,29 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   const [isEditingName, setIsEditingName] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
+  const handleNameSave = async () => {
+    if (!userId) return;
+    try {
+      await authService.updateUserProfile(userId, { name });
+      setIsEditingName(false);
+    } catch (error) {
+      console.error('Error actualizando nombre:', error);
+      // Podríamos mostrar un mensaje de error al usuario
+    }
+  };
+
+  const handleGenderSelect = async (selectedGender: string) => {
+    if (!userId) return;
+    try {
+      await authService.updateUserProfile(userId, { gender: selectedGender });
+      setGender(selectedGender);
+      setIsEditingGender(false);
+    } catch (error) {
+      console.error('Error actualizando género:', error);
+      // Podríamos mostrar un mensaje de error al usuario
+    }
+  };
+
   const [day, setDay] = useState("15");
   const [month, setMonth] = useState("08");
   const [year, setYear] = useState("2000");
@@ -79,6 +104,41 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   // Privacidad State
   const [shareData, setShareData] = useState(true);
 
+  // Cargar perfil del usuario desde el backend
+  useEffect(() => {
+    if (isOpen && userId) {
+      const loadProfile = async () => {
+        try {
+          const profile = await authService.getUserProfile(userId);
+          if (profile) {
+            // Actualizar nombre
+            if (profile.name) setName(profile.name);
+            // Actualizar género
+            if (profile.gender) setGender(profile.gender);
+            // Actualizar fecha de nacimiento (formato YYYY-MM-DD)
+            if (profile.birth_date) {
+              const [y, m, d] = profile.birth_date.split('-');
+              if (y && m && d) {
+                setYear(y);
+                setMonth(m.padStart(2, '0'));
+                setDay(d.padStart(2, '0'));
+              }
+            }
+            // Actualizar email
+            if (profile.email) setEmail(profile.email);
+            // Actualizar imagen de perfil si existe URL
+            if (profile.profile_image_url) {
+              setProfileImage(profile.profile_image_url);
+            }
+          }
+        } catch (error) {
+          console.error('Error cargando perfil:', error);
+        }
+      };
+      loadProfile();
+    }
+  }, [isOpen, userId, setProfileImage, setName, setGender, setYear, setMonth, setDay, setEmail]);
+
   // Autofocus handlers
   useEffect(() => {
     if (isEditingName && nameInputRef.current) nameInputRef.current.focus();
@@ -100,7 +160,7 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
     return age >= 18;
   };
 
-  const handleDobSave = () => {
+  const handleDobSave = async () => {
     if (!day || !month || !year) {
       setDobError("Por favor completa los tres campos.");
       return;
@@ -109,8 +169,19 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
       setDobError("Debes ser mayor de 18 años.");
       return;
     }
-    setDobError("");
-    setIsEditingDob(false);
+    if (!userId) {
+      setDobError("Usuario no identificado.");
+      return;
+    }
+    try {
+      const birth_date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      await authService.updateUserProfile(userId, { birth_date });
+      setDobError("");
+      setIsEditingDob(false);
+    } catch (error) {
+      console.error('Error actualizando fecha de nacimiento:', error);
+      setDobError("Error al guardar la fecha. Intenta nuevamente.");
+    }
   };
 
   const handleEmailBlurOrEnter = () => {
@@ -123,9 +194,23 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
     }
   };
 
-  const confirmEmailChange = () => {
-    setEmail(pendingEmail);
-    setShowEmailConfirm(false);
+  const confirmEmailChange = async () => {
+    if (!userId) {
+      // No hay usuario identificado, no se puede guardar
+      setShowEmailConfirm(false);
+      return;
+    }
+    try {
+      await authService.updateUserProfile(userId, { email: pendingEmail });
+      setEmail(pendingEmail);
+      setShowEmailConfirm(false);
+    } catch (error) {
+      console.error('Error actualizando email:', error);
+      // Podríamos mostrar un mensaje de error, pero por ahora solo cancelamos
+      setShowEmailConfirm(false);
+      // Podríamos revertir pendingEmail a email anterior
+      setPendingEmail(email);
+    }
   };
 
   const cancelEmailChange = () => {
@@ -240,11 +325,11 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             onKeyDown={(e) => {
-                              if (e.key === "Enter") setIsEditingName(false);
+                              if (e.key === "Enter") handleNameSave();
                             }}
                             className="flex-1 bg-transparent border-none text-foreground text-sm font-medium focus:outline-none w-full"
                           />
-                          <button onClick={() => setIsEditingName(false)} className="px-3 py-1.5 glass rounded-xl shadow-sm liquid-glass-hover text-xs font-semibold text-foreground ml-2">
+                          <button onClick={handleNameSave} className="px-3 py-1.5 glass rounded-xl shadow-sm liquid-glass-hover text-xs font-semibold text-foreground ml-2">
                             Guardar
                           </button>
                         </div>
@@ -428,10 +513,7 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
                 {["Masculino", "Femenino", "Otro", "Prefiero no decir"].map((opt, idx, arr) => (
                   <button
                     key={opt}
-                    onClick={() => {
-                      setGender(opt);
-                      setIsEditingGender(false);
-                    }}
+                    onClick={() => handleGenderSelect(opt)}
                     className={`w-full text-center px-4 py-4 text-sm font-semibold transition-colors ${idx !== arr.length - 1 ? "border-b border-black/5" : ""
                       } ${gender === opt ? "bg-sage-300/20 text-sage-800" : "text-foreground hover:bg-black/5"
                       }`}

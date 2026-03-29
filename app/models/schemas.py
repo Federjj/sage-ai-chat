@@ -174,7 +174,7 @@ class UserProfile(BaseModel):
     name: Optional[str] = None
     gender: Optional[str] = None
     age: Optional[int] = None
-    birth_date: Optional[datetime] = None
+    birth_date: Optional[str] = None
     profile_image_url: Optional[str] = None
     is_guest: bool = False
     historic_data: Optional[HistoricUserData] = None
