@@ -120,6 +120,13 @@ async def chat_message(sid, data):
         # 2. Obtener título actual de la sesión
         session_title = await firebase_utils.get_session_title(session_id)
 
+        # genero resumen de conversaciones antiguas
+        resumen = await historic_extractor.summarize_conversation(session_id)
+
+        print("[[[[[[[[[[[[[[[resumen]]]]]]]]]]]]]]]")
+        print(resumen.get("user"))
+        print(resumen.get("assistant"))
+
         # 3. Generar respuesta de SAGE (con posible generación de título)
         (
             response_text,
@@ -130,6 +137,7 @@ async def chat_message(sid, data):
         ) = await sage_service.generate_response(
             user_message=user_message,
             history=history,
+            past_summarized= resumen,
             user_profile=user_profile,
             emotion_data=emotion_data,
             session_title=session_title,

@@ -39,6 +39,8 @@ async def chat(
     7. Retorna respuesta
     """
     try:
+        print("[[[[[[[[[[[[[[[start]]]]]]]]]]]]]]]")
+
         # 0. Verificar autorización
         if request.user_id != current_user_id:
             raise HTTPException(
@@ -52,6 +54,13 @@ async def chat(
         # 2. Obtener título actual de la sesión
         session_title = await firebase_utils.get_session_title(request.session_id)
 
+        # genero resumen de conversaciones antiguas
+        resumen = await historic_extractor.summarize_conversation(request.session_id)
+
+        print("[[[[[[[[[[[[[[[resumen]]]]]]]]]]]]]]]")
+        print(resumen.get("user"))
+        print(resumen.get("assistant"))
+
         # 3. Generar respuesta de SAGE (con posible generación de título)
         (
             response_text,
@@ -62,6 +71,7 @@ async def chat(
         ) = await sage_service.generate_response(
             user_message=request.message,
             history=request.history,
+            past_summarized=resumen,
             user_profile=request.user_profile,
             emotion_data=emotion_data,
             session_title=session_title,

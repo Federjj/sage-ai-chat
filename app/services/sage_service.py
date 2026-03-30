@@ -29,6 +29,7 @@ class SageService:
         self,
         user_message: str,
         history: List[ChatMessage],
+        past_summarized: dict[str, str],
         user_profile: Optional[UserProfile],
         emotion_data: Optional[EmotionData],
         session_title: Optional[str] = None,
@@ -54,7 +55,7 @@ class SageService:
             system_prompt += "\n\n[INSTRUCCIÓN ADICIONAL: Esta sesión aún no tiene título. Basándote en el primer mensaje del usuario, sugiere un título breve y apropiado (máximo 5 palabras). Incluye el título en tu respuesta dentro de `[TITLE: ...]`. El título debe ser natural, como 'Saludo inicial', 'Consulta sobre estudios', etc.]"
 
         # Construir mensajes para OpenAI
-        messages = self._build_messages(system_prompt, history, user_message)
+        messages = self._build_messages(system_prompt, history, past_summarized, user_message)
 
         # Primera llamada a OpenAI
         response = await self._call_openai(messages)
@@ -371,7 +372,7 @@ class SageService:
         return prompt
 
     def _build_messages(
-        self, system_prompt: str, history: List[ChatMessage], user_message: str
+        self, system_prompt: str, history: List[ChatMessage], past_summarized: dict[str, str], user_message: str
     ) -> List[Dict[str, str]]:
         """
         Construye la lista de mensajes para OpenAI
@@ -392,6 +393,18 @@ class SageService:
 
         # Agregar mensaje actual
         messages.append({"role": "user", "content": user_message})
+
+        # Solo agregar resumen pasado si tiene contenido válido
+        past_user = past_summarized.get("user")
+        past_assistant = past_summarized.get("assistant")
+        
+        if past_user and past_assistant:
+            # Crear lista con resumen pasado + mensajes actuales
+            pasado = [
+                {"role": "user", "content": past_user},
+                {"role": "assistant", "content": past_assistant},
+            ]
+            messages = pasado + messages  # Concatenar correctamente
 
         return messages
 
