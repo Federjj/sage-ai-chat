@@ -11,6 +11,7 @@ import httpx
 
 SUMARIZER_LIMIT = 30
 
+
 class HistoricExtractorService:
 
     def __init__(self):
@@ -149,7 +150,7 @@ IMPORTANTE:
                         user_id=user_id, field=field, value=value
                     )
 
-            #print(f"[HISTORIC] Guardado para {user_id}: {list(extracted.keys())}")
+            # print(f"[HISTORIC] Guardado para {user_id}: {list(extracted.keys())}")
 
         except json.JSONDecodeError:
             print(f"[HISTORIC] JSON inválido, se omite extracción")
@@ -157,53 +158,52 @@ IMPORTANTE:
             print(f"[HISTORIC] Error en extracción: {e}")
             # No lanzar excepción, esto no debe romper el flujo principal
 
-    async def summarize_conversation(
-        self, session_id: str
-    ) -> dict[str, str]:
+    async def summarize_conversation(self, session_id: str) -> dict[str, str]:
         """
         Toma un session_id, obtiene los mensajes de la sesión y los resume en un JSON
         con los campos 'user' y 'assistant' con sus respectivos resúmenes.
-        
+
         Args:
             session_id: ID de la sesión de chat
-            
+
         Returns:
             Dict con formato {'user': 'resumen del usuario', 'assistant': 'resumen del asistente'}
         """
         # Obtener mensajes de la sesión desde Firebase
         try:
-            chat_messages = await self.firebase.get_session_messages(session_id, limit=SUMARIZER_LIMIT)
-            chat_messages = chat_messages[:(SUMARIZER_LIMIT-10)]
+            chat_messages = await self.firebase.get_session_messages(
+                session_id, limit=SUMARIZER_LIMIT
+            )
+            chat_messages = chat_messages[: (SUMARIZER_LIMIT - 10)]
         except Exception as e:
-            print(f"[HISTORIC] Error al obtener mensajes de la sesión {session_id}: {e}")
+            print(
+                f"[HISTORIC] Error al obtener mensajes de la sesión {session_id}: {e}"
+            )
             # Retornar un resumen por defecto en caso de error
             return {
                 "user": "Error al obtener mensajes de la sesión",
-                "assistant": "Error al obtener mensajes de la sesión"
+                "assistant": "Error al obtener mensajes de la sesión",
             }
-        
+
         # Convertir ChatMessage a formato dict con 'role' y 'content'
         messages = []
         for msg in chat_messages:
-            messages.append({
-                'role': msg.role,
-                'content': msg.content
-            })
-        
+            messages.append({"role": msg.role, "content": msg.content})
+
         # Separar mensajes por rol
         user_messages = []
         assistant_messages = []
-        
+
         for msg in messages:
-            if msg.get('role') == 'user':
-                user_messages.append(msg.get('content', ''))
-            elif msg.get('role') == 'assistant':
-                assistant_messages.append(msg.get('content', ''))
-        
+            if msg.get("role") == "user":
+                user_messages.append(msg.get("content", ""))
+            elif msg.get("role") == "assistant":
+                assistant_messages.append(msg.get("content", ""))
+
         # Crear texto combinado para cada rol
         user_text = "\n".join([f"- {msg}" for msg in user_messages])
         assistant_text = "\n".join([f"- {msg}" for msg in assistant_messages])
-        
+
         prompt = f"""Analiza esta conversación y crea un resumen conciso para cada rol.
 
 Mensajes del usuario:
@@ -239,14 +239,20 @@ IMPORTANTE:
 
             # Limpiar posibles backticks
             raw = raw.replace("```json", "").replace("```", "").strip()
-            
+
             # Parsear el JSON
             summary = json.loads(raw)
-            
+
             # Validar que tenga los campos esperados
-            if not isinstance(summary, dict) or 'user' not in summary or 'assistant' not in summary:
-                raise ValueError("El JSON no contiene los campos 'user' y 'assistant' requeridos")
-            
+            if (
+                not isinstance(summary, dict)
+                or "user" not in summary
+                or "assistant" not in summary
+            ):
+                raise ValueError(
+                    "El JSON no contiene los campos 'user' y 'assistant' requeridos"
+                )
+
             print("resumen...")
             print(summary)
             return summary
@@ -256,12 +262,12 @@ IMPORTANTE:
             # Retornar un resumen por defecto en caso de error
             return {
                 "user": "Error al procesar resumen de usuario",
-                "assistant": "Error al procesar resumen de asistente"
+                "assistant": "Error al procesar resumen de asistente",
             }
         except Exception as e:
             print(f"[HISTORIC] Error en resumen de conversación: {e}")
             # Retornar un resumen por defecto en caso de error
             return {
                 "user": "Error al procesar resumen de usuario",
-                "assistant": "Error al procesar resumen de asistente"
+                "assistant": "Error al procesar resumen de asistente",
             }
