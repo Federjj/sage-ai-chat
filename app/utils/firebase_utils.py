@@ -606,6 +606,156 @@ class FirebaseUtils:
 
         return result
 
+    # ==================== SUMMARIZE ====================
+
+    async def create_summarize(
+        self,
+        session_id: str,
+        content: str,
+    ) -> str:
+        """
+        Crea un nuevo resumen en una sesión
+
+        Args:
+            session_id: ID de la sesión
+            content: Contenido del resumen
+
+        Returns:
+            summarize_id
+        """
+        
+        # Crear resumen
+        summarize_data = {
+            "content": content,
+            "created_at": firestore.SERVER_TIMESTAMP,
+            "iteration": 0,
+        }
+
+        # Guardar resumen
+        summarize_ref = (
+            self.db.collection("sessions")
+            .document(session_id)
+            .collection("summarize")
+            .document()
+        )
+        summarize_ref.set(summarize_data)
+
+        return summarize_ref.id
+
+    async def get_summarize(
+        self,
+        session_id: str,
+    ) -> List[Dict[str, Any]]:
+        """
+        Obtiene todos los resúmenes de una sesión
+
+        Args:
+            session_id: ID de la sesión
+
+        Returns:
+            Lista de resúmenes con sus datos
+        """
+        try:
+            summarizes = (
+                self.db.collection("sessions")
+                .document(session_id)
+                .collection("summarize")
+                .order_by("iteration", direction=firestore.Query.ASCENDING)
+                .stream()
+            )
+
+            result = []
+            for summary in summarizes:
+                summary_data = summary.to_dict()
+                summary_data["summarize_id"] = summary.id
+                result.append(summary_data)
+
+            return result
+        except Exception as e:
+            print(f"Error obteniendo resúmenes: {e}")
+            return []
+
+    async def update_summarize(
+        self,
+        session_id: str,
+        summarize_id: str,
+        content: str,
+    ) -> bool:
+        """
+        Actualiza un resumen específico
+
+        Args:
+            session_id: ID de la sesión
+            summarize_id: ID del resumen a actualizar
+            content: Nuevo contenido del resumen
+
+        Returns:
+            True si fue exitoso
+        """
+        try:
+            self.db.collection("sessions").document(session_id).collection("summarize").document(summarize_id).update({
+                "content": content,
+                "iteration": 0,
+                "created_at": firestore.SERVER_TIMESTAMP
+            })
+            return True
+        except Exception as e:
+            print(f"Error actualizando resumen: {e}")
+            return False
+        
+    async def update_summarize_iteration(
+        self,
+        session_id: str,
+        summarize_id: str,
+        iteration: int,
+    ) -> bool:
+        """
+        Actualiza la iteración de un resumen específico
+
+        Args:
+            session_id: ID de la sesión
+            summarize_id: ID del resumen a actualizar
+            iteration: Nuevo valor de iteración
+
+        Returns:
+            True si fue exitoso
+        """
+        try:
+            self.db.collection("sessions").document(session_id).collection("summarize").document(summarize_id).update({
+                "iteration": iteration,
+            })
+            return True
+        except Exception as e:
+            print(f"Error actualizando iteración del resumen: {e}")
+            return False
+
+    async def delete_summarize(
+        self,
+        session_id: str,
+    ) -> bool:
+        """
+        Elimina todos los resúmenes de una sesión
+
+        Args:
+            session_id: ID de la sesión
+
+        Returns:
+            True si fue exitoso
+        """
+        try:
+            # Eliminar todos los resúmenes de la sesión
+            summarizes = (
+                self.db.collection("sessions")
+                .document(session_id)
+                .collection("summarize")
+                .stream()
+            )
+            for summary in summarizes:
+                summary.reference.delete()
+            return True
+        except Exception:
+            return False
+
     # ==================== DATOS HISTÓRICOS ====================
 
     async def update_historic_data(self, user_id: str, field: str, value: Any) -> bool:

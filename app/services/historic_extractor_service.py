@@ -8,8 +8,11 @@ from app.config import settings
 from app.utils.firebase_utils import FirebaseUtils
 import json
 import httpx
+from datetime import datetime, timedelta
 
-SUMARIZER_LIMIT = 30
+SUMMARIZER_LIMIT = 60 #cantidad de mensajes por summarize (son 10 menos de lo establecido gracias a la memoria a corto plazo)
+SUMMARIZER_ITERATION_LIMIT = 5 #cantidad de iteraciones que se espera para actualizar summarize en la bd
+SUMMARIZER_MINUTES_OFFSET = 60 #tiempo entre actualización de summarize obligatorio en la bd
 
 
 class HistoricExtractorService:
@@ -92,7 +95,7 @@ Campos posibles (usa solo los que apliquen):
   "penas_del_usuario": ["lista"],
   "aversiones_del_usuario": ["lista"],
   "fobias_del_usuario": ["lista"],
-  "virtudes_del_usuario": ["lista"],
+  "virtues_del_usuario": ["lista"],
   "traumas_del_usuario": ["lista"],
   "valores_del_usuario": ["lista"],
   "ideales_del_usuario": ["lista"],
@@ -150,7 +153,6 @@ IMPORTANTE:
                         user_id=user_id, field=field, value=value
                     )
 
-            # print(f"[HISTORIC] Guardado para {user_id}: {list(extracted.keys())}")
 
         except json.JSONDecodeError:
             print(f"[HISTORIC] JSON inválido, se omite extracción")
@@ -169,12 +171,101 @@ IMPORTANTE:
         Returns:
             Dict con formato {'user': 'resumen del usuario', 'assistant': 'resumen del asistente'}
         """
+
+        # Obtener summarize antiguo de la sesión actual(si existe)
+        existing_summaries = await self.firebase.get_summarize(session_id)
+        
+        latest_summary = None
+        iteration = 0
+        
+        if existing_summaries:
+            # Obtener el último resumen (mayor iteración)
+            # no es necesario conseguir el de mayor iteración, pero es por si se crean mas summarizes
+            latest_summary = max(existing_summaries, key=lambda x: x.get("iteration", 0))
+            iteration = latest_summary.get("iteration", 0)
+            
+            created_at = latest_summary.get("created_at")
+            if created_at:
+                # Convertir Firestore timestamp a datetime si es necesario
+                created_at_dt = None
+                # Intentar diferentes métodos de conversión
+                if hasattr(created_at, 'to_pydatetime'):
+                    # Es un objeto Firestore timestamp con método to_pydatetime
+                    created_at_dt = created_at.to_pydatetime()
+                elif hasattr(created_at, 'timestamp'):
+                    # Tiene método timestamp() que devuelve segundos desde epoch
+                    import time
+                    created_at_dt = datetime.fromtimestamp(created_at.timestamp())
+                elif hasattr(created_at, 'isoformat'):
+                    # Es un objeto datetime-like, usarlo directamente
+                    created_at_dt = created_at
+                else:
+                    # Intentar parsear como string o asumir que es datetime
+                    created_at_dt = created_at
+                
+                if created_at_dt:
+                    # Calcular diferencia de tiempo
+                    time_diff = datetime.now() - created_at_dt
+                    time_offset = timedelta(minutes=SUMMARIZER_MINUTES_OFFSET)
+                    
+                    # Si han pasado más de el tiempo establecido, forzar actualización de contenido
+                    if time_diff > time_offset:
+                        print(f"[SUMMARIZER] Han pasado {time_diff} desde created_at, forzando actualización de contenido")
+                        # Saltar la lógica de iteración y proceder a generar nuevo resumen
+                        pass
+                    else:
+                        # Si iterations es menor a 5, sumarle 1 y no hacer mas
+                        if iteration < SUMMARIZER_ITERATION_LIMIT:
+                            # Intentar parsear el contenido como JSON (debería ser un dict con 'user' y 'assistant')
+                            try:
+                                content = latest_summary.get("content", "")
+                                if content:
+                                    summary_dict = json.loads(content) if isinstance(content, str) else content
+
+                                    if isinstance(summary_dict, dict) and "user" in summary_dict and "assistant" in summary_dict:
+                                        # actualizar summarize con el mismo contenido pero iteración incrementada
+                                        try:
+                                            await self.firebase.update_summarize_iteration(
+                                                session_id=session_id,
+                                                summarize_id=latest_summary["summarize_id"],
+                                                iteration=iteration + 1
+                                            )
+                                            print("[SUMMARIZER] agregada iteración en bd")
+                                        except Exception as e:
+                                            print(f"[HISTORIC] Error al crear resumen incremental: {e}")
+                                        return summary_dict
+                            except (json.JSONDecodeError, KeyError):
+                                pass  # Si hay error, continuar y generar nuevo resumen
+            else:
+                # No hay created_at, aplicar lógica normal de iteración
+                if iteration < 5:
+                    # Intentar parsear el contenido como JSON (debería ser un dict con 'user' y 'assistant')
+                    try:
+                        content = latest_summary.get("content", "")
+                        if content:
+                            summary_dict = json.loads(content) if isinstance(content, str) else content
+
+                            if isinstance(summary_dict, dict) and "user" in summary_dict and "assistant" in summary_dict:
+                                # actualizar summarize con el mismo contenido pero iteración incrementada
+                                try:
+                                    await self.firebase.update_summarize_iteration(
+                                        session_id=session_id,
+                                        summarize_id=latest_summary["summarize_id"],
+                                        iteration=iteration + 1
+                                    )
+                                    print("[SUMMARIZER] agregada iteración en bd")
+                                except Exception as e:
+                                    print(f"[HISTORIC] Error al crear resumen incremental: {e}")
+                                return summary_dict
+                    except (json.JSONDecodeError, KeyError):
+                        pass  # Si hay error, continuar y generar nuevo resumen
+            
         # Obtener mensajes de la sesión desde Firebase
         try:
             chat_messages = await self.firebase.get_session_messages(
-                session_id, limit=SUMARIZER_LIMIT
+                session_id, limit=SUMMARIZER_LIMIT
             )
-            chat_messages = chat_messages[: (SUMARIZER_LIMIT - 10)]
+            chat_messages = chat_messages[: (SUMMARIZER_LIMIT - 10)]
         except Exception as e:
             print(
                 f"[HISTORIC] Error al obtener mensajes de la sesión {session_id}: {e}"
@@ -194,9 +285,20 @@ IMPORTANTE:
         user_messages = []
         assistant_messages = []
 
+        #colocar summarize anterior si existe
+        if latest_summary:
+            content = latest_summary.get("content", "")
+            if content:
+                summary_dict = json.loads(content) if isinstance(content, str) else content
+
+                if isinstance(summary_dict, dict) and "user" in summary_dict and "assistant" in summary_dict:
+                    user_messages.append(summary_dict["user"])
+                    assistant_messages.append(summary_dict["assistant"])
+        
         for msg in messages:
             if msg.get("role") == "user":
                 user_messages.append(msg.get("content", ""))
+
             elif msg.get("role") == "assistant":
                 assistant_messages.append(msg.get("content", ""))
 
@@ -225,14 +327,17 @@ IMPORTANTE:
 - Los resúmenes deben ser objetivos y basados únicamente en el contenido proporcionado
 - No agregues información que no esté en los mensajes
 - Mantén cada resumen entre 1-3 oraciones
-- Responde únicamente con el JSON, sin texto adicional"""
+- Responde únicamente con el JSON, sin texto adicional
+- Si se han mencionado nombres o números, estos deben estar también en el resumen
+- En el resumen debe aparecer lo mas resaltante de lo que ha hablado el usuario
+- No repitas información, si ya mencionaste algo en el resumen del usuario (user), no lo repitas en el resumen del asistente (assistant)"""
 
         try:
             response = await self.client.chat.completions.create(
                 model=settings.OPENAI_MODEL,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.3,
-                max_tokens=500,
+                max_tokens=800,
             )
 
             raw = response.choices[0].message.content.strip()
@@ -255,17 +360,41 @@ IMPORTANTE:
 
             print("resumen...")
             print(summary)
+
+            # Guardar el resumen en Firebase
+            try:
+                #si ya hay un summarize en la bd pero se ha llegado al limite (5)...
+                if existing_summaries:
+                    latest_summary = max(existing_summaries, key=lambda x: x.get("iteration", 0))
+
+                    #actualizo iterations a 0 y actualizo content
+                    await self.firebase.update_summarize(
+                        session_id=session_id,
+                        summarize_id=latest_summary["summarize_id"],
+                        content=json.dumps(summary)
+                    )
+                    print("[SUMMARIZER] update a summarize en bd")
+                else:
+                    #no hay ningun sumarize guardado
+                    await self.firebase.create_summarize(session_id=session_id,content=json.dumps(summary))
+                    print("[SUMMARIZER] create a summarize en bd")
+
+            except Exception as e:
+                print(f"[SUMMARIZER] Error al guardar resumen en Firebase: {e}")
+                # No lanzar excepción, solo loguear el error
+
+            print("[SUMMARIZER] guardado nuevo summary en bd")
             return summary
 
         except json.JSONDecodeError:
-            print(f"[HISTORIC] JSON inválido en resumen de conversación")
+            print(f"[SUMMARIZER] JSON inválido en resumen de conversación")
             # Retornar un resumen por defecto en caso de error
             return {
                 "user": "Error al procesar resumen de usuario",
                 "assistant": "Error al procesar resumen de asistente",
             }
         except Exception as e:
-            print(f"[HISTORIC] Error en resumen de conversación: {e}")
+            print(f"[SUMMARIZER] Error en resumen de conversación: {e}")
             # Retornar un resumen por defecto en caso de error
             return {
                 "user": "Error al procesar resumen de usuario",
