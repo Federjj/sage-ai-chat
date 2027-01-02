@@ -4,6 +4,20 @@ Chat de acompañamiento emocional para estudiantes universitarios latinoamerican
 
 **Estado:** prototipo, desarrollado entre el 25 de marzo y el 4 de abril de 2026. No es un servicio de atención psicológica.
 
+<p>
+  <img alt="React 18" src="https://img.shields.io/badge/React_18-2f7d63?style=flat-square&logo=react&logoColor=white">
+  <img alt="Redux Toolkit" src="https://img.shields.io/badge/Redux_Toolkit-2f7d63?style=flat-square&logo=redux&logoColor=white">
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-2f7d63?style=flat-square&logo=tailwindcss&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-2f7d63?style=flat-square&logo=fastapi&logoColor=white">
+  <img alt="Socket.IO" src="https://img.shields.io/badge/Socket.IO-2f7d63?style=flat-square&logo=socketdotio&logoColor=white">
+  <img alt="Firebase" src="https://img.shields.io/badge/Firebase-2f7d63?style=flat-square&logo=firebase&logoColor=white">
+  <img alt="Redis" src="https://img.shields.io/badge/Redis-2f7d63?style=flat-square&logo=redis&logoColor=white">
+</p>
+
+<p align="center">
+  <img src="docs/capturas/portada.jpg" alt="SAGE AI en escritorio y en celular: lista de conversaciones y un chat abierto">
+</p>
+
 ## Qué hace
 
 - **Chat en tiempo real** por Socket.IO. La respuesta la genera `gpt-4o-mini` y llega partida en varias burbujas, una tras otra, con indicador de escritura y sonidos generados en el navegador.
@@ -16,6 +30,21 @@ Chat de acompañamiento emocional para estudiantes universitarios latinoamerican
 - **Vista para móvil**, con la lista de conversaciones y el chat en pantallas separadas.
 
 Los mensajes se envían a servicios externos (OpenAI, Google y, cuando hay búsqueda, Tavily).
+
+## Capturas
+
+Son de la web corriendo en local contra un backend simulado, sin claves ni servicios externos. La cuenta y las conversaciones son de ejemplo, y las respuestas que se ven están escritas a mano para la demostración: no las generó el modelo.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/capturas/escribiendo.jpg" alt="Chat con el indicador de escritura"><br><sub><b>Respuesta en curso.</b> El indicador de escritura mientras llegan las burbujas.</sub></td>
+    <td width="50%"><img src="docs/capturas/acceso.jpg" alt="Pantalla de inicio de sesión"><br><sub><b>Acceso.</b> La pantalla de inicio de sesión.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/capturas/perfil.jpg" alt="Ventana de perfil"><br><sub><b>Perfil.</b> Nombre, fecha de nacimiento, género y foto, editables desde el chat.</sub></td>
+    <td width="50%"><img src="docs/capturas/movil.jpg" alt="Cuatro pantallas de SAGE AI en un celular"><br><sub><b>En el celular.</b> La lista de conversaciones y el chat van en pantallas separadas.</sub></td>
+  </tr>
+</table>
 
 ## Tecnologías
 
@@ -114,7 +143,7 @@ No hay pruebas automatizadas. `python diagnose_firebase.py` sirve para revisar l
 
 - La verificación de identidad en el canal en tiempo real está incompleta.
 - El perfil de una cuenta recién registrada no se puede volver a leer por el formato de la fecha de nacimiento; al entrar de nuevo, el chat da error hasta guardar otra vez la fecha desde el perfil.
-- El ingreso como invitado y el primer ingreso con Google están a medias: crean el usuario, pero no permiten conversar.
+- El ingreso como invitado y el ingreso con Google están a medias: crean el usuario, pero no permiten conversar.
 - En el perfil, cambiar la contraseña, eliminar la cuenta y compartir datos no tienen efecto, y cambiar el correo no cambia el de acceso.
 - No hay botón para cerrar sesión.
 - Al borrar una conversación se eliminan sus mensajes, pero no el resumen que el sistema guarda de ella.
@@ -133,6 +162,7 @@ Proyecto de dos personas, según el historial de commits:
 - Google Cloud Natural Language adds sentiment and entities to the context; unfamiliar slang can be looked up with Tavily.
 - Firebase Authentication, Firestore and Storage for accounts, conversations, profile data and memory; Redis for Socket.IO.
 - Run the backend with `uvicorn app.main:application` and the web client with `npm run dev`; credentials are not included.
-- No automated tests. Guest access, first-time Google sign-in, profile reload and several account settings are unfinished.
+- No automated tests. Guest access, Google sign-in, profile reload and several account settings are unfinished.
 - Identity verification on the real-time channel is incomplete, there is no sign-out button, and deleting a conversation removes its messages but not the summary the system stores for it.
 - Two-person project: Fabricio Obando ([@Federjj](https://github.com/Federjj), 13 development commits) and Kevin ([@kev-developer](https://github.com/kev-developer), 4 commits).
+- The screenshots come from the web client running locally against a mock backend, with a sample account and hand-written replies (not model output).
